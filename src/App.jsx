@@ -187,7 +187,7 @@ function makeQuestions(requirements) {
     }))
 }
 
-function WorkspaceApp({ onSignOut, userEmail }) {
+function WorkspaceApp({ onSignOut, userEmail, isReadOnly = false }) {
   const [projects, setProjects] = useState([])
   const [cloudProjectIds, setCloudProjectIds] = useState([])
   const [projectsLoaded, setProjectsLoaded] = useState(false)
@@ -315,6 +315,8 @@ useEffect(() => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(projects))
 
   const saveCloudProjects = async () => {
+    if (isReadOnly) return
+
     for (const project of projects) {
       if (!cloudProjectIds.includes(project.id)) continue
 
@@ -358,6 +360,11 @@ useEffect(() => {
 
 
 const createProject = async () => {
+  if (isReadOnly) {
+    setNotice('This is a read-only judge demo. Creating projects is turned off.')
+    return
+  }
+
   if (!projectName.trim() || !request.trim() || !clientEmail.trim()) {
     setNotice('Please enter the project name, client email and original client request.')
     return
@@ -677,7 +684,7 @@ let savedProject
         </div>
       </aside>
 
-      <main className="main-area">
+      <main className={isReadOnly ? 'main-area read-only' : 'main-area'}>
         <header className="topbar">
           <div className="breadcrumb">BriefReady <span>/</span> {activePage}</div>
           <div className="topbar-right">
@@ -690,6 +697,15 @@ let savedProject
         </header>
 
         <div className="page-content">
+          {isReadOnly && (
+            <>
+              <style>{'.read-only input, .read-only textarea, .read-only select { pointer-events: none; }'}</style>
+              <div className="notice">
+                Read-only judge demo: you can view the Restaurant Website Demo project, but changes are not saved.
+              </div>
+            </>
+          )}
+
           {notice && (
             <div className="notice">
               <span>{notice}</span>
@@ -1783,11 +1799,14 @@ const handleAuth = async (event) => {
       return
     }
 
-    if (profile.role !== portal) {
+    const isAdminRole = profile.role === 'admin' || profile.role === 'demo_admin'
+    const portalMatches = portal === 'admin' ? isAdminRole : profile.role === 'client'
+
+    if (!portalMatches) {
       await supabase.auth.signOut()
 
       setError(
-        profile.role === 'admin'
+        isAdminRole
           ? 'This is an Admin account. Please choose Admin access.'
           : 'This is a Client account. Please choose Client access.'
       )
@@ -1818,11 +1837,12 @@ const handleAuth = async (event) => {
     return <div className="auth-loading">Verifying account...</div>
   }
 
-  if (session && userRole === 'admin') {
+  if (session && (userRole === 'admin' || userRole === 'demo_admin')) {
     return (
       <WorkspaceApp
         onSignOut={handleSignOut}
         userEmail={session.user.email}
+        isReadOnly={userRole === 'demo_admin'}
       />
     )
   }
@@ -1974,4 +1994,3 @@ if (session && userRole === 'client') {
 }
 
 export default App
-
