@@ -285,7 +285,7 @@ useEffect(() => {
 
     // Preserve older local projects only when they do not
     // already exist in Supabase.
-    const localProjects = readProjects().filter(local =>
+    const localProjects = isReadOnly ? [] : readProjects().filter(local =>
       !rows.some(row =>
         row.id === local.id ||
         (
