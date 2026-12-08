@@ -1,6 +1,7 @@
 import { supabase } from './supabase'
 import { useEffect, useMemo, useState } from 'react'
 import './App.css'
+import landingPhoto from './assets/briefready-landingpage.jpg'
 
 const STORAGE_KEY = 'briefready-projects-v1'
 
@@ -285,7 +286,7 @@ useEffect(() => {
 
     // Preserve older local projects only when they do not
     // already exist in Supabase.
-    const localProjects = isReadOnly ? [] : readProjects().filter(local =>
+    const localProjects = readProjects().filter(local =>
       !rows.some(row =>
         row.id === local.id ||
         (
@@ -1862,6 +1863,10 @@ if (session && userRole === 'client') {
   if (!portal) {
     return (
       <div className="auth-page">
+        <aside className="auth-aside">
+          <img className="auth-hero" src={landingPhoto} alt="BriefReady workspace" />
+        </aside>
+
         <div className="auth-panel">
           <div className="auth-brand">
             <div className="brand-mark">B</div>
@@ -1880,7 +1885,6 @@ if (session && userRole === 'client') {
                 setError('')
               }}
             >
-              <span className="portal-icon">♙</span>
               <strong>Admin</strong>
               <small>Manage projects and workspace</small>
               <span className="portal-link">Admin sign in →</span>
@@ -1894,7 +1898,6 @@ if (session && userRole === 'client') {
                 setError('')
               }}
             >
-              <span className="portal-icon">♧</span>
               <strong>Client</strong>
               <small>Submit and review project requirements</small>
               <span className="portal-link">Client access →</span>
@@ -1907,6 +1910,10 @@ if (session && userRole === 'client') {
 
   return (
     <div className="auth-page">
+      <aside className="auth-aside">
+        <img className="auth-hero" src={landingPhoto} alt="BriefReady workspace" />
+      </aside>
+
       <div className="auth-panel">
         <div className="auth-brand">
           <div className="brand-mark">B</div>
