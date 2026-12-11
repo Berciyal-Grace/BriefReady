@@ -1822,6 +1822,28 @@ const handleAuth = async (event) => {
 }
 
 
+  const handleTryAdminView = async () => {
+    setError('')
+    setAuthChecking(true)
+
+    try {
+      const { error: anonError } = await supabase.auth.signInAnonymously()
+      if (anonError) throw anonError
+
+      const { error: rpcError } = await supabase.rpc('start_demo_admin_session')
+      if (rpcError) throw rpcError
+
+      // Reload the session so the new demo_admin role is picked up
+      await supabase.auth.refreshSession()
+      setError('')
+    } catch (err) {
+      await supabase.auth.signOut()
+      setError(err.message || 'Could not start the admin view. Please try again.')
+    } finally {
+      setAuthChecking(false)
+    }
+  }
+
   const handleSignOut = async () => {
     await supabase.auth.signOut()
     setSession(null)
@@ -1903,6 +1925,16 @@ if (session && userRole === 'client') {
               <span className="portal-link">Client access →</span>
             </button>
           </div>
+
+          <button
+            type="button"
+            className="portal-link"
+            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '14px 0 0', textAlign: 'left' }}
+            onClick={handleTryAdminView}
+          >
+            Try the read-only admin view (no sign-in needed)
+          </button>
+          {error && <p style={{ color: '#B3261E', fontSize: 14, marginTop: 10 }}>{error}</p>}
         </div>
       </div>
     )
