@@ -35,7 +35,7 @@ function readProjects() {
         requirements,
         questions: project.questions || makeQuestions(requirements),
         responses: project.responses || [],
-        technical: project.technical || [],
+        technical: project.technical?.length ? project.technical : defaultTechnical(),
         deliverables: project.deliverables || [],
         briefNotes: project.briefNotes || '',
         status: project.status || 'In Progress',
@@ -61,17 +61,42 @@ function formatDate(date) {
   })
 }
 
+function defaultTechnical() {
+  return [
+    { id: makeId(), title: 'Website platform', detail: 'Choose an appropriate platform based on the confirmed features and project complexity.', status: 'Needs decision' },
+    { id: makeId(), title: 'Hosting and domain', detail: 'Confirm hosting provider, domain ownership and deployment responsibilities.', status: 'Needs decision' },
+    { id: makeId(), title: 'Data and privacy', detail: 'Review whether the project collects personal information and what protection is needed.', status: 'Developer review' },
+    { id: makeId(), title: 'Third-party integrations', detail: 'Confirm whether external services are required for ordering, payments or communication.', status: 'Client confirmation' },
+  ]
+}
+
+function findEvidence(request, phrase) {
+  const idx = request.toLowerCase().indexOf(String(phrase).toLowerCase())
+  if (idx === -1) return null
+  return { text: request.slice(idx, idx + phrase.length), start: idx, end: idx + phrase.length }
+}
+
 function analyseRequest(request) {
   const text = request.toLowerCase()
   const requirements = []
 
   const add = (name, status, evidence, reason) => {
+    // Evidence must be found in the client's own words, or it cannot be Confirmed
+    const found = evidence ? findEvidence(request, evidence) : null
+    const verified = Boolean(found)
+    const downgrade = status === 'confirmed' && !verified
+
     requirements.push({
       id: makeId(),
       name,
-      status,
-      evidence,
-      reason,
+      status: downgrade ? 'unclear' : status,
+      evidence: found ? found.text : (evidence || ''),
+      evidenceVerified: verified,
+      evidenceStart: found ? found.start : null,
+      evidenceEnd: found ? found.end : null,
+      reason: downgrade
+        ? `${reason} The exact wording could not be matched to the request, so this needs client confirmation.`
+        : reason,
       notes: '',
     })
   }
@@ -277,7 +302,7 @@ useEffect(() => {
         requirements,
         questions,
         responses: [],
-        technical: row.technical || [],
+        technical: row.technical?.length ? row.technical : defaultTechnical(),
         deliverables: row.deliverables || [],
         briefNotes: row.brief_notes || '',
         status: row.status || 'Submitted',
@@ -329,7 +354,7 @@ useEffect(() => {
           original_request: project.request,
           requirements: project.requirements || [],
           questions: project.questions || [],
-          technical: project.technical || [],
+          technical: project.technical?.length ? project.technical : defaultTechnical(),
           deliverables: project.deliverables || [],
           brief_notes: project.briefNotes || '',
           status: project.status || 'In Progress',
