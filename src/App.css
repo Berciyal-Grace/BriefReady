@@ -2210,3 +2210,32 @@ td small {
     white-space: pre-wrap;
   }
 }
+
+
+/* Requirement decisions */
+.decision-box {
+  margin: 14px 0;
+  padding: 14px 16px;
+  border: 1px solid #E7E3D9;
+  background: #FFFFFF;
+}
+.decision-box textarea {
+  width: 100%;
+  margin: 8px 0 12px;
+  padding: 10px;
+  box-sizing: border-box;
+  font: inherit;
+}
+.decision-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.decision-history {
+  margin: 14px 0;
+  font-size: 13px;
+  color: #5D6470;
+}
+.decision-history p {
+  margin: 6px 0 0;
+}

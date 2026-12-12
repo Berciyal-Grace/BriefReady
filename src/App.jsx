@@ -227,6 +227,62 @@ function WorkspaceApp({ onSignOut, userEmail, isReadOnly = false }) {
   const [notice, setNotice] = useState('')
 
   const activeProject = projects.find(p => p.id === activeProjectId)
+  const [decisions, setDecisions] = useState([])
+  const [decisionNotice, setDecisionNotice] = useState('')
+
+  useEffect(() => {
+    if (!activeProjectId) {
+      setDecisions([])
+      return
+    }
+    let active = true
+    supabase
+      .from('requirement_decisions')
+      .select('*')
+      .eq('project_id', activeProjectId)
+      .order('created_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (!active) return
+        if (error) {
+          setDecisionNotice('Could not load decision history.')
+          setDecisions([])
+        } else {
+          setDecisions(data || [])
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [activeProjectId])
+
+  const recordDecision = async (item, newStatus, responseText) => {
+    if (!activeProject || isReadOnly) return
+    if (!responseText.trim()) {
+      setDecisionNotice('Enter the client response before deciding.')
+      return
+    }
+    const { data, error } = await supabase
+      .from('requirement_decisions')
+      .insert({
+        project_id: activeProject.id,
+        requirement_id: String(item.id),
+        requirement_name: item.name,
+        previous_status: item.status,
+        new_status: newStatus,
+        client_response: responseText.trim(),
+        decided_by_email: userEmail,
+      })
+      .select()
+      .single()
+
+    if (error) {
+      setDecisionNotice('Decision not saved: ' + error.message)
+      return
+    }
+    setDecisions(prev => [data, ...prev])
+    updateRequirement(item.id, { status: newStatus })
+    setDecisionNotice('')
+  }
 
  
 useEffect(() => {
@@ -901,6 +957,7 @@ let savedProject
       </div>
     </div>
 
+    {decisionNotice && <div className="notice">{decisionNotice}</div>}
     <div className="analysis-list-heading">
       <div>
         <h2>Requirement breakdown</h2>
@@ -954,6 +1011,18 @@ let savedProject
                     ) : (
                       <div className="no-evidence">
                         No supporting phrase found in the original request.
+                      </div>
+                    )}
+
+                    {!isReadOnly && <DecisionBox item={item} onDecide={recordDecision} />}
+                    {decisions.some(d => d.requirement_id === String(item.id)) && (
+                      <div className="decision-history">
+                        <span className="eyebrow">DECISION HISTORY</span>
+                        {decisions.filter(d => d.requirement_id === String(item.id)).map(d => (
+                          <p key={d.id}>
+                            {new Date(d.created_at).toLocaleString('en-GB')} · {d.previous_status} → {d.new_status} · “{d.client_response}” · {d.decided_by_email}
+                          </p>
+                        ))}
                       </div>
                     )}
 
@@ -1129,6 +1198,25 @@ let savedProject
           )}
         </div>
       </main>
+    </div>
+  )
+}
+
+function DecisionBox({ item, onDecide }) {
+  const [text, setText] = useState('')
+  return (
+    <div className="decision-box">
+      <span className="eyebrow">CLIENT DECISION</span>
+      <textarea
+        value={text}
+        onChange={e => setText(e.target.value)}
+        placeholder="Paste the client's answer for this requirement"
+        rows={3}
+      />
+      <div className="decision-actions">
+        <button className="button button-primary" onClick={() => onDecide(item, 'confirmed', text)}>Approve as confirmed</button>
+        <button className="button button-secondary" onClick={() => onDecide(item, 'missing', text)}>Reject</button>
+      </div>
     </div>
   )
 }
