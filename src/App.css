@@ -2157,3 +2157,56 @@ td small {
     margin: 0;
   }
 }
+
+
+/* Brief readiness and PDF export */
+.brief-readiness {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-left: 3px solid #C85B19;
+  background: #FBF3EC;
+  color: #20334F;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.brief-readiness.ready {
+  border-left-color: #287D72;
+  background: #EEF6F4;
+}
+.brief-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.print-only {
+  display: none;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .brief-document,
+  .brief-document * {
+    visibility: visible;
+  }
+  .brief-document {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: none;
+    box-shadow: none;
+    background: #ffffff;
+  }
+  .brief-document textarea,
+  .add-deliverable {
+    display: none !important;
+  }
+  .print-only {
+    display: block;
+    white-space: pre-wrap;
+  }
+}

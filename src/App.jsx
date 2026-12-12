@@ -1072,9 +1072,20 @@ let savedProject
           {activePage === 'Final Project Brief' && activeProject && (
             <>
               <ProjectHeader project={activeProject} page="Final Project Brief" />
-              <PageTitle eyebrow="PROJECT WORKFLOW / OUTPUT" title="Project brief" description="Review and edit the working brief. Proposed items remain separate from confirmed scope." action={<button className="button button-primary" onClick={() => copyText(briefText)}>Copy complete brief</button>} />
+              <PageTitle eyebrow="PROJECT WORKFLOW / OUTPUT" title="Project brief" description="Review and edit the working brief. Proposed items remain separate from confirmed scope." action={<div className="brief-actions"><button className="button button-primary" onClick={() => copyText(briefText)}>Copy complete brief</button><button className="button button-secondary" onClick={() => window.print()}>Download PDF</button></div>} />
+              {(() => {
+                const open = activeProject.requirements.filter(r => r.status !== 'confirmed').length
+                const pending = activeProject.questions.filter(q => !q.response).length
+                return open || pending ? (
+                  <div className="brief-readiness">
+                    Not ready for final review: {open} requirement{open === 1 ? '' : 's'} unresolved and {pending} question{pending === 1 ? '' : 's'} without a client response. You can still export this draft; the PDF marks these items.
+                  </div>
+                ) : (
+                  <div className="brief-readiness ready">All requirements are confirmed and every question has a response.</div>
+                )
+              })()}
               <div className="brief-document">
-                <div className="brief-topline"><span>BRIEFREADY</span><span>PROJECT DOCUMENT</span></div>
+                <div className="brief-topline"><span>BRIEFREADY</span><span>PROJECT DOCUMENT · Generated {new Date().toLocaleDateString('en-GB')}</span></div>
                 <h2>{activeProject.name}</h2>
                 {activeProject.client && <p className="brief-client">Prepared for {activeProject.client}</p>}
                 <div className="brief-section"><h3>01 / Project overview</h3><p>{activeProject.name}</p></div>
@@ -1095,7 +1106,8 @@ let savedProject
                   {activeProject.deliverables.map(d => <label className="deliverable" key={d.id}><input type="checkbox" checked={d.done} onChange={e => updateDeliverable(d.id, { done: e.target.checked })} /><input className="deliverable-name" value={d.title} onChange={e => updateDeliverable(d.id, { title: e.target.value })} /></label>)}
                   <button className="text-button add-deliverable" onClick={() => updateProject({ deliverables: [...activeProject.deliverables, { id: makeId(), title: 'New proposed deliverable', done: false }] })}>＋ Add deliverable</button>
                 </div>
-                <div className="brief-section"><h3>08 / Additional notes</h3><textarea value={activeProject.briefNotes || ''} onChange={e => updateProject({ briefNotes: e.target.value })} placeholder="Add project notes..." /></div>
+                <div className="brief-section"><h3>08 / Additional notes</h3><textarea value={activeProject.briefNotes || ''} onChange={e => updateProject({ briefNotes: e.target.value })} placeholder="Add project notes..." />
+                  <p className="print-only">{activeProject.briefNotes}</p></div>
                 <div className="brief-warning">A suggestion, proposed deliverable or technical consideration is not a confirmed client requirement until it has been explicitly approved.</div>
               </div>
               <div className="bottom-actions"><button className="button button-secondary" onClick={() => goTo('Client Responses')}>← Back to responses</button><button className="button button-primary" onClick={() => copyText(briefText)}>Copy brief</button></div>
